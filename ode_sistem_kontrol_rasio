@@ -1,0 +1,55 @@
+% =======================================================================
+% SKRIP SIMULASI SISTEM RATIO CONTROL - PENCAMPURAN 2 FLUIDA
+% =======================================================================
+clear; clc; close all;
+
+% 1. Parameter Sinyal Masukan dan Rasio
+FA_val = 10;                % Laju aliran fluida A (Wild Flow)
+ratio_target = 0.5;         % Rasio target B terhadap A (B = 0.5 * A)
+setpoint_B = FA_val * ratio_target; % Setpoint aliran B = 5
+
+% 2. Model Matematika Plant Aliran B
+% G_flow(s) = 1.5 / (2s + 1)
+num_plant = 1.5;
+den_plant = [2 1];
+G_flow = tf(num_plant, den_plant);
+
+% 3. Parameter Pengontrol PI (Metode Pole-Zero Cancellation)
+P = 0.67;
+I = 0.33;
+C = pid(P, I);
+
+% 4. Pembentukan Sistem Loop Tertutup (Closed-Loop)
+Loop_Terbuka = C * G_flow;
+Loop_Tertutup_B = feedback(Loop_Terbuka, 1);
+
+% 5. Eksekusi Simulasi Waktu
+t = 0:0.05:10;              % Waktu simulasi dari 0 hingga 10 detik
+u_input = setpoint_B * ones(size(t)); % Sinyal masukan konstan untuk SP B
+
+[FB_sim, t_sim] = lsim(Loop_Tertutup_B, u_input, t);
+FA_sim = FA_val * ones(size(t));
+
+% 6. Plot Grafik Hasil Simulasi Aliran
+figure('Name', 'Respon Aliran Sistem Ratio Control', 'Color', 'w');
+plot(t_sim, FA_sim, 'b-', 'LineWidth', 2); hold on;
+plot(t_sim, FB_sim, 'r--', 'LineWidth', 2);
+grid on;
+xlabel('Waktu (detik)');
+ylabel('Laju Aliran');
+title('Simulasi Laju Aliran FA dan FB');
+legend('Aliran A (Wild Flow)', 'Aliran B (Controlled Flow)', 'Location', 'Best');
+
+% 7. Plot Grafik Analisis Rasio Aktual (FA / FB)
+% Menambahkan eps (bilangan sangat kecil) untuk menghindari pembagian dengan nol di t=0
+rasio_aktual = FA_sim ./ (FB_sim + eps); 
+
+figure('Name', 'Analisis Rasio Aktual', 'Color', 'w');
+plot(t_sim, rasio_aktual, 'k-', 'LineWidth', 2); hold on;
+plot(t, repmat(2, size(t)), 'r:', 'LineWidth', 1.5); % Garis referensi rasio = 2
+grid on;
+xlabel('Waktu (detik)');
+ylabel('Rasio Aktual (FA / FB)');
+title('Grafik Stabilitas Rasio Aktual FA / FB');
+ylim([0 5]);
+legend('Rasio Hasil Simulasi', 'Target Rasio (A:B = 2:1)', 'Location', 'Best');
