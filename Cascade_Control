@@ -1,0 +1,115 @@
+clc;
+clear;
+close all;
+
+%% ==========================================
+% CASCADE CONTROL
+% Pengendalian Level Tangki
+%% ==========================================
+
+s = tf('s');
+
+%% Plant
+
+% Inner Loop (Flow)
+Gf = 1.5/(2*s+1);
+
+% Outer Loop (Level)
+Gl = 1/(10*s+1);
+
+%% ==========================================
+% FLOW CONTROLLER (PI)
+%% ==========================================
+
+Kpf = 0.67;
+Kif = 0.33;
+
+Cf = Kpf + Kif/s;
+
+%% Closed Loop Inner
+
+Inner = feedback(Cf*Gf,1);
+
+%% ==========================================
+% LEVEL CONTROLLER (PID)
+%% ==========================================
+
+Kp = 2;
+Ki = 0.25;
+Kd = 0.4;
+
+Cl = pid(Kp,Ki,Kd);
+
+%% CASCADE SYSTEM
+
+Cascade = feedback(Cl*Inner*Gl,1);
+
+%% ==========================================
+% STEP RESPONSE
+%% ==========================================
+
+figure
+step(Cascade,100)
+grid on
+title('Cascade Control Step Response')
+
+%% ==========================================
+% STEP INFORMATION
+%% ==========================================
+
+info = stepinfo(Cascade)
+
+disp('=================================')
+disp('STEP RESPONSE')
+disp(info)
+
+%% ==========================================
+% ROOT LOCUS
+%% ==========================================
+
+figure
+rlocus(Cl*Inner*Gl)
+grid on
+title('Root Locus Cascade Control')
+
+%% ==========================================
+% BODE PLOT
+%% ==========================================
+
+figure
+margin(Cl*Inner*Gl)
+grid on
+title('Bode Plot Cascade Control')
+
+[Gm,Pm,Wcg,Wcp] = margin(Cl*Inner*Gl);
+
+fprintf('\nGain Margin = %.2f dB\n',20*log10(Gm));
+fprintf('Phase Margin = %.2f deg\n',Pm);
+
+%% ==========================================
+% CLOSED LOOP POLES
+%% ==========================================
+
+disp('Closed Loop Pole')
+pole(Cascade)
+
+%% ==========================================
+% DISTURBANCE RESPONSE
+%% ==========================================
+
+t = 0:0.1:100;
+
+u = ones(size(t));
+
+dist = zeros(size(t));
+
+dist(t>=40)=0.2;
+
+[y,t] = lsim(Cascade,u+dist,t);
+
+figure
+plot(t,y,'LineWidth',2)
+grid on
+xlabel('Time (s)')
+ylabel('Level')
+title('Cascade Control with Disturbance')
